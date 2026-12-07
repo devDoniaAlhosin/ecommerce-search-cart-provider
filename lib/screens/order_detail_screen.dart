@@ -73,11 +73,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
     try {
       await action(order);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not create invoice PDF'),
+        SnackBar(
+          content: Text('Invoice failed: $e'),
           behavior: SnackBarBehavior.floating,
         ),
       );

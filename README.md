@@ -24,8 +24,8 @@ git checkout s38-w19-ecommerce-invoice
 - Generate an invoice PDF from an `Order` (customer, lines, total)
 - `InvoiceController` keeps the PDF `Uint8List` and exposes preview/export
 - Preview invoice (`Printing.layoutPdf`)
-- Export / share invoice (`Printing.sharePdf`)
-- Actions on **Order details** and **Order placed** screens
+- Export / share invoice (`share_plus` + temp PDF under `Directory.systemTemp`)
+- Invoice actions on **Order details** only (success screen links there)
 
 ## Run
 
@@ -48,7 +48,7 @@ lib/
     invoice_service.dart            # PDF layout only → Uint8List
   screens/
     order_detail_screen.dart        # Preview + Export invoice
-    order_success_screen.dart       # Preview + Export after checkout
+    order_success_screen.dart       # "Open order" → details (invoice there)
     ...
 ```
 
@@ -67,7 +67,9 @@ Order (from SQLite)
   → previewInvoice / exportInvoice
 ```
 
-Open **My Orders** → tap an order → **Preview invoice** / **Export invoice**.
+Invoice actions are **only on the Order details screen** (opened from My Orders or after checkout via “Open order”).
+
+**My Orders** → tap an order → **Preview invoice** / **Export invoice**.
 
 ## APIs
 
@@ -85,7 +87,8 @@ Open **My Orders** → tap an order → **Preview invoice** / **Export invoice**
 | `sqflite` / `path` | Local orders DB (from s35) |
 | `provider` | UI state |
 | `pdf` | Build PDF document |
-| `printing` | Preview and share PDF |
+| `printing` | Preview PDF (print dialog) |
+| `share_plus` | Export/share invoice PDF file |
 
 ## Out of scope
 

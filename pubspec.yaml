@@ -39,10 +39,14 @@ dependencies:
   path: ^1.9.1
   pdf: ^3.11.3
   printing: ^5.14.2
+  share_plus: ^10.1.4
 
 dependency_overrides:
   # image 4.11 (via pdf) needs archive with ZLibDecoder.decodeLazy
   archive: 4.7.1
+  # share_plus → path_provider_android 2.3.x uses package:jni (libdartjni.so);
+  # pin pre-JNI MethodChannel impl to avoid load failures on Android.
+  path_provider_android: 2.2.22
 
 dev_dependencies:
   flutter_test:

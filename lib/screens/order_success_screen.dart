@@ -1,45 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
-import '../controllers/invoice_controller.dart';
 import '../models/order.dart';
 import 'order_detail_screen.dart';
 import 'orders_screen.dart';
 import 'product_list_screen.dart';
 
 /// Confirmation after an order is saved to SQLite.
+/// Invoice preview/export is only available from [OrderDetailScreen].
 class OrderSuccessScreen extends StatelessWidget {
   const OrderSuccessScreen({super.key, required this.order});
 
   final Order order;
-
-  Future<void> _exportInvoice(BuildContext context) async {
-    try {
-      await context.read<InvoiceController>().exportInvoice(order);
-    } catch (_) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not export invoice PDF'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
-
-  Future<void> _previewInvoice(BuildContext context) async {
-    try {
-      await context.read<InvoiceController>().previewInvoice(order);
-    } catch (_) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not preview invoice PDF'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
 
   String _formatDate(DateTime value) {
     final local = value.toLocal();
@@ -119,7 +90,7 @@ class OrderSuccessScreen extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              '${item.productName} × ${item.quantity}',
+                              '${item.productName} x ${item.quantity}',
                             ),
                           ),
                           Text(
@@ -154,26 +125,8 @@ class OrderSuccessScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 28),
-          FilledButton.tonalIcon(
-            onPressed: () => _previewInvoice(context),
-            icon: const Icon(Icons.picture_as_pdf_outlined),
-            label: const Text('Preview invoice'),
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: () => _exportInvoice(context),
-            icon: const Icon(Icons.ios_share_outlined),
-            label: const Text('Export invoice'),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
-          ),
-          const SizedBox(height: 10),
           if (order.id != null) ...[
-            OutlinedButton.icon(
+            FilledButton.icon(
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
@@ -182,8 +135,8 @@ class OrderSuccessScreen extends StatelessWidget {
                 );
               },
               icon: const Icon(Icons.receipt_long_outlined),
-              label: const Text('View order details'),
-              style: OutlinedButton.styleFrom(
+              label: const Text('Open order (invoice)'),
+              style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
             ),
@@ -202,7 +155,7 @@ class OrderSuccessScreen extends StatelessWidget {
             ),
             const SizedBox(height: 10),
           ],
-          FilledButton.icon(
+          FilledButton.tonalIcon(
             onPressed: () => _continueShopping(context),
             icon: const Icon(Icons.storefront),
             label: const Text('Continue shopping'),

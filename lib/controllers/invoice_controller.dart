@@ -1,12 +1,18 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../models/order.dart';
 import '../services/invoice_service.dart';
 
 /// Provider-facing API for exporting an [Order] invoice as PDF.
 ///
-/// Holds the last generated [Uint8List] bytes and drives preview/share.
+/// Holds the last generated [Uint8List] bytes and drives preview/export.
+/// Export writes to [Directory.systemTemp] (no path_provider/JNI) then shares
+/// via [SharePlus]. Preview uses [Printing] when the plugin is linked.
 class InvoiceController extends ChangeNotifier {
   InvoiceController({InvoiceService? invoiceService})
       : _invoiceService = invoiceService ?? InvoiceService.instance;
@@ -24,7 +30,9 @@ class InvoiceController extends ChangeNotifier {
   String? get error => _error;
   bool get hasPdf => _pdfBytes != null;
 
-  /// Builds PDF bytes for [order] and keeps them for preview/share/export.
+  String _fileName(Order order) => 'invoice_order_${order.id ?? 'draft'}.pdf';
+
+  /// Builds PDF bytes for [order] and keeps them for preview/export.
   Future<Uint8List> generateInvoice(Order order) async {
     _isBusy = true;
     _error = null;
@@ -45,26 +53,39 @@ class InvoiceController extends ChangeNotifier {
     }
   }
 
-  /// Generate (if needed) then open the system print/preview dialog.
+  Future<File> _writeTempPdf(Order order, Uint8List bytes) async {
+    final file = File('${Directory.systemTemp.path}/${_fileName(order)}');
+    await file.writeAsBytes(bytes, flush: true);
+    return file;
+  }
+
+  /// Generate then open print/preview; falls back to share if plugin missing.
   Future<void> previewInvoice(Order order) async {
     final bytes = await generateInvoice(order);
-    await Printing.layoutPdf(
-      onLayout: (_) async => bytes,
-      name: 'invoice_order_${order.id ?? 'draft'}',
-    );
+    try {
+      await Printing.layoutPdf(
+        onLayout: (_) async => bytes,
+        name: _fileName(order).replaceAll('.pdf', ''),
+      );
+    } on MissingPluginException {
+      await _shareFile(order, bytes);
+    }
   }
 
-  /// Generate (if needed) then share/save the PDF file.
-  Future<void> shareInvoice(Order order) async {
+  /// Generate, write temp PDF, then open the system share sheet.
+  Future<void> exportInvoice(Order order) async {
     final bytes = await generateInvoice(order);
-    await Printing.sharePdf(
-      bytes: bytes,
-      filename: 'invoice_order_${order.id ?? 'draft'}.pdf',
-    );
+    await _shareFile(order, bytes);
   }
 
-  /// Export = share/save, tied to the given [order].
-  Future<void> exportInvoice(Order order) => shareInvoice(order);
+  Future<void> _shareFile(Order order, Uint8List bytes) async {
+    final file = await _writeTempPdf(order, bytes);
+    await Share.shareXFiles(
+      [XFile(file.path, mimeType: 'application/pdf', name: _fileName(order))],
+      subject: 'ShopEase invoice #${order.id ?? ''}',
+      text: 'Invoice for order #${order.id ?? ''}',
+    );
+  }
 
   void clear() {
     _order = null;
