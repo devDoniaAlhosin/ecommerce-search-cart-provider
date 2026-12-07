@@ -6,9 +6,9 @@
 
 | Branch | Contents |
 |--------|----------|
-| `master` (**current**) | Provider, search/filters, cart, animations, in-memory mock catalog |
-| `s35-w18-ecommerce-sqflite` | Category / Product / Cart / Order models + sqflite `DatabaseHelper` |
-| `s38-w19-ecommerce-invoice` | Invoice PDF generation from orders (`pdf` + `printing`) |
+| `master` (**current**) | Week 10 / S19: Provider, search/filters, cart, animations, mock catalog |
+| `s35-w18-ecommerce-sqflite` | Week 18 / S35: Category / Product / Cart / Order + sqflite checkout |
+| `s38-w19-ecommerce-invoice` | Week 19 / S38: Invoice PDF export (`InvoiceController` + `InvoiceService`) |
 
 ```bash
 git checkout master
@@ -175,4 +175,7 @@ User action  →  controller / setState updates a value
 
 ## Out of scope (master)
 
-On **master**, persistence, real checkout/payment, authentication, REST APIs, and image assets are kept out so the assignment stays focused on Provider and animations. For local SQLite, see `s35-w18-ecommerce-sqflite`. For invoice PDFs, see `s38-w19-ecommerce-invoice`.
+On **master**, persistence, real checkout/payment, authentication, REST APIs, and image assets are kept out so the assignment stays focused on Provider and animations.
+
+- Local SQLite + orders: branch `s35-w18-ecommerce-sqflite`
+- Invoice PDF preview/export (`Uint8List` via `InvoiceController`): branch `s38-w19-ecommerce-invoice`
