@@ -2,6 +2,18 @@
 
 **ShopEase** is a beginner-friendly Flutter e-commerce demo for **Week 10, Session 19**. It shows how to manage shared UI state with the **Provider** package, filter products by search / category / sort / price, and keep cart quantity logic outside of widgets.
 
+## Branches
+
+| Branch | Contents |
+|--------|----------|
+| `master` (**current**) | Provider, search/filters, cart, animations, in-memory mock catalog |
+| `s35-w18-ecommerce-sqflite` | Category / Product / Cart models + sqflite `DatabaseHelper` in `services/` |
+
+```bash
+git checkout master
+git checkout s35-w18-ecommerce-sqflite
+```
+
 ## Features
 
 - **Welcome page** with brand intro, feature chips, and category shortcuts
@@ -159,6 +171,6 @@ User action  →  controller / setState updates a value
 4. Build a welcome → shop → detail → cart flow  
 5. Apply implicit animations (`AnimatedScale`, `AnimatedContainer`) for a smoother UX  
 
-## Out of scope
+## Out of scope (master)
 
-Persistence, real checkout/payment, authentication, REST APIs, and image assets — kept out so the assignment stays focused on Provider and animations.
+On **master**, persistence, real checkout/payment, authentication, REST APIs, and image assets are kept out so the assignment stays focused on Provider and animations. For local SQLite (`DatabaseHelper` in `services/`), see branch `s35-w18-ecommerce-sqflite`.
