@@ -14,7 +14,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const String _dbName = 'ecommerce.db';
-  static const int _dbVersion = 2;
+  static const int _dbVersion = 3;
 
   static const String tableCategories = 'categories';
   static const String tableProducts = 'products';
@@ -78,6 +78,9 @@ class DatabaseHelper {
     if (oldVersion < 2) {
       await _createOrderTables(db);
     }
+    if (oldVersion < 3) {
+      await _addOrderCustomerColumns(db);
+    }
   }
 
   Future<void> _createOrderTables(Database db) async {
@@ -86,7 +89,10 @@ class DatabaseHelper {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         total REAL NOT NULL,
         createdAt TEXT NOT NULL,
-        status TEXT NOT NULL
+        status TEXT NOT NULL,
+        customerName TEXT NOT NULL DEFAULT '',
+        phone TEXT NOT NULL DEFAULT '',
+        address TEXT NOT NULL DEFAULT ''
       )
     ''');
 
@@ -101,6 +107,18 @@ class DatabaseHelper {
         FOREIGN KEY (orderId) REFERENCES $tableOrders (id)
       )
     ''');
+  }
+
+  Future<void> _addOrderCustomerColumns(Database db) async {
+    await db.execute(
+      "ALTER TABLE $tableOrders ADD COLUMN customerName TEXT NOT NULL DEFAULT ''",
+    );
+    await db.execute(
+      "ALTER TABLE $tableOrders ADD COLUMN phone TEXT NOT NULL DEFAULT ''",
+    );
+    await db.execute(
+      "ALTER TABLE $tableOrders ADD COLUMN address TEXT NOT NULL DEFAULT ''",
+    );
   }
 
   /// Seeds categories and products on first database create.
@@ -244,16 +262,29 @@ class DatabaseHelper {
       total: order.total,
       createdAt: order.createdAt,
       status: order.status,
+      customerName: order.customerName,
+      phone: order.phone,
+      address: order.address,
       items: savedItems,
     );
   }
 
   /// Builds an [Order] from cart lines and saves it to SQLite.
-  Future<Order> createOrderFromCart(List<CartItem> cartItems) async {
+  Future<Order> createOrderFromCart(
+    List<CartItem> cartItems, {
+    String customerName = '',
+    String phone = '',
+    String address = '',
+  }) async {
     if (cartItems.isEmpty) {
       throw StateError('Cannot create an order from an empty cart.');
     }
-    final order = Order.fromCartItems(cartItems);
+    final order = Order.fromCartItems(
+      cartItems,
+      customerName: customerName,
+      phone: phone,
+      address: address,
+    );
     return insertOrder(order);
   }
 

@@ -59,6 +59,9 @@ class Order {
     required this.total,
     required this.createdAt,
     this.status = 'placed',
+    this.customerName = '',
+    this.phone = '',
+    this.address = '',
     this.items = const [],
   });
 
@@ -66,7 +69,12 @@ class Order {
   final double total;
   final DateTime createdAt;
   final String status;
+  final String customerName;
+  final String phone;
+  final String address;
   final List<OrderItem> items;
+
+  int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
   Map<String, dynamic> toMap() {
     return {
@@ -74,6 +82,9 @@ class Order {
       'total': total,
       'createdAt': createdAt.toIso8601String(),
       'status': status,
+      'customerName': customerName,
+      'phone': phone,
+      'address': address,
     };
   }
 
@@ -86,18 +97,29 @@ class Order {
       total: (map['total'] as num).toDouble(),
       createdAt: DateTime.parse(map['createdAt'] as String),
       status: map['status'] as String? ?? 'placed',
+      customerName: map['customerName'] as String? ?? '',
+      phone: map['phone'] as String? ?? '',
+      address: map['address'] as String? ?? '',
       items: items,
     );
   }
 
   /// Builds a new order from current cart lines (not yet persisted).
-  factory Order.fromCartItems(List<CartItem> cartItems) {
+  factory Order.fromCartItems(
+    List<CartItem> cartItems, {
+    String customerName = '',
+    String phone = '',
+    String address = '',
+  }) {
     final items = cartItems.map(OrderItem.fromCartItem).toList();
     final total = items.fold<double>(0, (sum, item) => sum + item.lineTotal);
     return Order(
       total: total,
       createdAt: DateTime.now(),
       status: 'placed',
+      customerName: customerName,
+      phone: phone,
+      address: address,
       items: items,
     );
   }

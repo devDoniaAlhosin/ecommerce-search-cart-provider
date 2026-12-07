@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../controllers/cart_controller.dart';
 import '../widgets/empty_state.dart';
+import 'checkout_screen.dart';
+import 'orders_screen.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -17,6 +19,15 @@ class CartScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Your Cart'),
         actions: [
+          IconButton(
+            tooltip: 'Orders',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const OrdersScreen()),
+              );
+            },
+            icon: const Icon(Icons.receipt_long_outlined),
+          ),
           if (cart.items.isNotEmpty)
             TextButton(
               onPressed: () {
@@ -28,7 +39,7 @@ class CartScreen extends StatelessWidget {
                   ),
                 );
               },
-              child: const Text('Clear'),
+              child: const Text('Clear cart'),
             ),
         ],
       ),
@@ -231,30 +242,17 @@ class CartScreen extends StatelessWidget {
                           ),
                         ),
                         FilledButton.icon(
-                          onPressed: () async {
-                            try {
-                              final order = await cart.placeOrder();
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Order #${order.id} placed'
-                                    ' (\$${order.total.toStringAsFixed(2)})',
-                                  ),
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                            } catch (_) {
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Could not place order'),
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                            }
-                          },
-                          icon: const Icon(Icons.payment),
+                          onPressed: cart.items.isEmpty
+                              ? null
+                              : () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (context) =>
+                                          const CheckoutScreen(),
+                                    ),
+                                  );
+                                },
+                          icon: const Icon(Icons.shopping_bag_outlined),
                           label: const Text('Checkout'),
                         ),
                       ],

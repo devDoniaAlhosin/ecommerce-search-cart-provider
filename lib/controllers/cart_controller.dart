@@ -12,8 +12,10 @@ class CartController extends ChangeNotifier {
 
   final DatabaseHelper _db;
   final List<CartItem> _items = [];
+  bool _isPlacingOrder = false;
 
   List<CartItem> get items => List.unmodifiable(_items);
+  bool get isPlacingOrder => _isPlacingOrder;
 
   int get itemCount => _items.fold(0, (sum, item) => sum + item.quantity);
 
@@ -60,16 +62,31 @@ class CartController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Generates an [Order] from the current cart, saves it via sqflite,
-  /// then clears the in-memory cart.
-  Future<Order> placeOrder() async {
+  /// Checkout: generate an [Order] from the cart, save via sqflite, clear cart.
+  Future<Order> placeOrder({
+    required String customerName,
+    required String phone,
+    required String address,
+  }) async {
     if (_items.isEmpty) {
       throw StateError('Cart is empty.');
     }
 
-    final order = await _db.createOrderFromCart(_items);
-    _items.clear();
+    _isPlacingOrder = true;
     notifyListeners();
-    return order;
+
+    try {
+      final order = await _db.createOrderFromCart(
+        _items,
+        customerName: customerName.trim(),
+        phone: phone.trim(),
+        address: address.trim(),
+      );
+      _items.clear();
+      return order;
+    } finally {
+      _isPlacingOrder = false;
+      notifyListeners();
+    }
   }
 }

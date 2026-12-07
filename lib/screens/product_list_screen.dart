@@ -7,6 +7,7 @@ import '../widgets/category_filter_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/filter_panel.dart';
 import '../widgets/product_card.dart';
+import 'orders_screen.dart';
 import 'welcome_screen.dart';
 
 class ProductListScreen extends StatefulWidget {
@@ -77,6 +78,15 @@ class _ProductListScreenState extends State<ProductListScreen> {
                 _showFilters ? Icons.filter_alt : Icons.filter_alt_off_outlined,
               ),
             ),
+          ),
+          IconButton(
+            tooltip: 'Orders',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const OrdersScreen()),
+              );
+            },
+            icon: const Icon(Icons.receipt_long_outlined),
           ),
           const CartIconButton(),
         ],

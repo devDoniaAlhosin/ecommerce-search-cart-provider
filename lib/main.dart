@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'controllers/cart_controller.dart';
+import 'controllers/order_controller.dart';
 import 'controllers/product_controller.dart';
 import 'screens/welcome_screen.dart';
 
@@ -21,6 +22,7 @@ class ShopEaseApp extends StatelessWidget {
           create: (_) => ProductController()..loadProducts(),
         ),
         ChangeNotifierProvider(create: (_) => CartController()),
+        ChangeNotifierProvider(create: (_) => OrderController()),
       ],
       child: MaterialApp(
         title: 'ShopEase',
