@@ -7,11 +7,13 @@
 | Branch | Contents |
 |--------|----------|
 | `master` (**current**) | Provider, search/filters, cart, animations, in-memory mock catalog |
-| `s35-w18-ecommerce-sqflite` | Category / Product / Cart models + sqflite `DatabaseHelper` in `services/` |
+| `s35-w18-ecommerce-sqflite` | Category / Product / Cart / Order models + sqflite `DatabaseHelper` |
+| `s38-w19-ecommerce-invoice` | Invoice PDF generation from orders (`pdf` + `printing`) |
 
 ```bash
 git checkout master
 git checkout s35-w18-ecommerce-sqflite
+git checkout s38-w19-ecommerce-invoice
 ```
 
 ## Features
@@ -173,4 +175,4 @@ User action  →  controller / setState updates a value
 
 ## Out of scope (master)
 
-On **master**, persistence, real checkout/payment, authentication, REST APIs, and image assets are kept out so the assignment stays focused on Provider and animations. For local SQLite (`DatabaseHelper` in `services/`), see branch `s35-w18-ecommerce-sqflite`.
+On **master**, persistence, real checkout/payment, authentication, REST APIs, and image assets are kept out so the assignment stays focused on Provider and animations. For local SQLite, see `s35-w18-ecommerce-sqflite`. For invoice PDFs, see `s38-w19-ecommerce-invoice`.
