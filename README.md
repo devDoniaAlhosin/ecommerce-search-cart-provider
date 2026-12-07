@@ -25,6 +25,16 @@ git checkout s35-w18-ecommerce-sqflite
 - Full checkout flow: Cart → Checkout form → Place order → Success screen
 - Orders list + order details loaded from SQLite
 
+## Screenshots
+
+| Order placed | My Orders | Order details |
+|:---:|:---:|:---:|
+| ![Order placed](screenshots/order-placed.png) | ![My Orders](screenshots/orders.png) | ![Order details](screenshots/order-details.png) |
+
+**Order placed** — confirmation after checkout saves the order with sqflite  
+**My Orders** — list of orders from the local database  
+**Order details** — status, delivery info, line items, and total  
+
 ## Run
 
 ```bash
