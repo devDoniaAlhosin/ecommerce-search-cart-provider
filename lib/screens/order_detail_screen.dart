@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../controllers/invoice_controller.dart';
 import '../controllers/order_controller.dart';
 import '../models/order.dart';
 import '../widgets/empty_state.dart';
@@ -62,15 +63,60 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return '$y-$m-$d $h:$min';
   }
 
+  Future<void> _runInvoice(
+    Future<void> Function(Order order) action,
+  ) async {
+    final order = _order;
+    if (order == null) return;
+    final invoice = context.read<InvoiceController>();
+    if (invoice.isBusy) return;
+
+    try {
+      await action(order);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not create invoice PDF'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final order = _order;
+    final invoice = context.watch<InvoiceController>();
+    final invoiceBusy = invoice.isBusy;
 
     return Scaffold(
       appBar: AppBar(
         title: Text('Order #${widget.orderId}'),
+        actions: [
+          if (order != null) ...[
+            IconButton(
+              tooltip: 'Preview invoice',
+              onPressed: invoiceBusy
+                  ? null
+                  : () => _runInvoice(
+                        context.read<InvoiceController>().previewInvoice,
+                      ),
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+            ),
+            IconButton(
+              tooltip: 'Export invoice',
+              onPressed: invoiceBusy
+                  ? null
+                  : () => _runInvoice(
+                        context.read<InvoiceController>().exportInvoice,
+                      ),
+              icon: const Icon(Icons.share_outlined),
+            ),
+          ],
+        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -235,6 +281,40 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             ),
                           ],
                         ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      onPressed: invoiceBusy
+                          ? null
+                          : () => _runInvoice(
+                                context.read<InvoiceController>().previewInvoice,
+                              ),
+                      icon: invoiceBusy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.picture_as_pdf_outlined),
+                      label: Text(
+                        invoiceBusy ? 'Preparing…' : 'Preview invoice',
+                      ),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: invoiceBusy
+                          ? null
+                          : () => _runInvoice(
+                                context.read<InvoiceController>().exportInvoice,
+                              ),
+                      icon: const Icon(Icons.ios_share_outlined),
+                      label: const Text('Export invoice'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                     ),
                   ],

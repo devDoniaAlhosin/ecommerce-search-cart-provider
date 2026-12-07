@@ -1,39 +1,31 @@
-# Week 18 / S35 — E-commerce with sqflite
+# Week 19 / S38 — E-commerce Invoice PDF
 
-ShopEase on this branch uses **sqflite** for local persistence: **Category**, **Product**, **CartItem**, and **Order** models, with a `DatabaseHelper` in `services/`. The product catalog is seeded into SQLite on first open. **Checkout** collects delivery details, builds an `Order` from the cart, and saves it.
+ShopEase on this branch adds **PDF invoice export** for placed orders. It builds on the sqflite checkout/orders flow from `s35-w18-ecommerce-sqflite`, with:
 
-For the Provider / search / animations assignment (in-memory mock catalog), see branch `master`.
+- `InvoiceService` — builds PDF bytes (`Uint8List`) using the `pdf` package  
+- `InvoiceController` — Provider API to generate / preview / export an invoice for an `Order`
 
 ## Branches
 
 | Branch | Contents |
 |--------|----------|
-| `master` | Week 10 / S19: Provider, search/filters, cart, animations, **mock** catalog |
-| `s35-w18-ecommerce-sqflite` (**current**) | Same UI + models + `services/database_helper.dart` (sqflite, checkout/orders) |
+| `master` | Week 10 / S19: Provider, search/filters, cart, animations, mock catalog |
+| `s35-w18-ecommerce-sqflite` | Models + `DatabaseHelper` (sqflite), checkout, orders |
+| `s38-w19-ecommerce-invoice` (**current**) | Invoice PDF via `InvoiceController` + `InvoiceService` |
 
 ```bash
 git checkout master
 git checkout s35-w18-ecommerce-sqflite
+git checkout s38-w19-ecommerce-invoice
 ```
 
 ## Features (this session)
 
-- SQLite database via `sqflite` + `path`
-- Models with `toMap` / `fromMap`: Category, Product, CartItem, Order / OrderItem
-- `DatabaseHelper` singleton: create tables, seed catalog, CRUD
-- Catalog loaded from DB into `ProductController`
-- Full checkout flow: Cart → Checkout form → Place order → Success screen
-- Orders list + order details loaded from SQLite
-
-## Screenshots
-
-| Order placed | My Orders | Order details |
-|:---:|:---:|:---:|
-| ![Order placed](screenshots/order-placed.png) | ![My Orders](screenshots/orders.png) | ![Order details](screenshots/order-details.png) |
-
-**Order placed** — confirmation after checkout saves the order with sqflite  
-**My Orders** — list of orders from the local database  
-**Order details** — status, delivery info, line items, and total  
+- Generate an invoice PDF from an `Order` (customer, lines, total)
+- `InvoiceController` keeps the PDF `Uint8List` and exposes preview/export
+- Preview invoice (`Printing.layoutPdf`)
+- Export / share invoice (`Printing.sharePdf`)
+- Actions on **Order details** and **Order placed** screens
 
 ## Run
 
@@ -42,85 +34,59 @@ flutter pub get
 flutter run
 ```
 
-## Project structure
+## Project structure (invoice focus)
 
 ```
 lib/
-  main.dart                         # MultiProvider + ProductController.loadProducts()
   models/
-    category.dart
-    product.dart
-    cart_item.dart
-    order.dart                      # Order + OrderItem + fromCartItems()
-  services/
-    database_helper.dart            # sqflite: open, seed, CRUD
+    order.dart                      # Order + OrderItem (from s35)
   controllers/
-    product_controller.dart         # Load catalog from DB; search/filters
-    cart_controller.dart            # Cart UI + placeOrder()
     order_controller.dart           # Load orders from SQLite
+    invoice_controller.dart         # Export invoice for an Order (holds Uint8List)
+  services/
+    database_helper.dart            # sqflite (orders)
+    invoice_service.dart            # PDF layout only → Uint8List
   screens/
-    welcome_screen.dart
-    product_list_screen.dart        # Orders icon in app bar
-    cart_screen.dart                # Opens Checkout / Orders
-    checkout_screen.dart            # Summary + delivery form → place order
-    order_success_screen.dart       # Confirmation + links to order/orders
-    orders_screen.dart              # List of placed orders
-    order_detail_screen.dart        # Single order details
-  widgets/
+    order_detail_screen.dart        # Preview + Export invoice
+    order_success_screen.dart       # Preview + Export after checkout
     ...
 ```
 
+## Why service vs controller?
 
-There is **no** `mock_products.dart` on this branch — seed data lives inside `DatabaseHelper`.
+- **`InvoiceService`**: builds the PDF document. It uses `pw.*` from the **pdf** package — those are **PDF page widgets**, not Flutter UI widgets.
+- **`InvoiceController`**: Provider layer tied to an **Order**. It calls the service, keeps the `Uint8List` bytes, and exposes **preview / export** for the UI.
 
-## Models
-
-| Model | Main fields | SQLite table |
-|-------|-------------|--------------|
-| `Category` | `id`, `name` | `categories` |
-| `Product` | `id`, `name`, `description`, `price`, `category`, `icon`, `color` | `products` |
-| `CartItem` | `product`, `quantity` | `cart_items` |
-| `Order` | `id`, `total`, `createdAt`, `status`, `customerName`, `phone`, `address`, `items` | `orders` |
-| `OrderItem` | `productId`, `productName`, `unitPrice`, `quantity` | `order_items` |
-
-## Checkout & orders flow
+## Invoice flow
 
 ```
-Cart
-  → Checkout (review lines + name / phone / address)
-  → Place order
-  → CartController.placeOrder(...)
-  → Order.fromCartItems + DatabaseHelper.insertOrder
-  → clear cart
-  → Order success
-
-Shop / Cart app bar (receipt icon)
-  → Orders list (OrderController.loadOrders)
-  → tap order → Order details (getOrderById)
+Order (from SQLite)
+  → InvoiceController.generateInvoice(order)
+  → InvoiceService.buildInvoicePdf(order)
+  → Uint8List (stored on controller)
+  → previewInvoice / exportInvoice
 ```
 
-## DatabaseHelper (`lib/services/database_helper.dart`)
+Open **My Orders** → tap an order → **Preview invoice** / **Export invoice**.
 
-Singleton that owns `ecommerce.db` (version 3).
+## APIs
 
-**Tables:** `categories`, `products`, `cart_items`, `orders`, `order_items`
-
-| Method | Role |
-|--------|------|
-| `getProducts` / `insertProduct` | Product CRUD |
-| `createOrderFromCart` / `insertOrder` | Generate and save an order |
-| `getOrders` / `getOrderById` | Read placed orders |
-
-On first create, categories and 12 products are seeded. Upgrades add order tables (v2) and customer columns (v3).
+| Layer | Method | Role |
+|-------|--------|------|
+| Service | `buildInvoicePdf(Order)` | Returns `Uint8List` |
+| Controller | `generateInvoice(Order)` | Build + keep bytes |
+| Controller | `previewInvoice(Order)` | Print/preview dialog |
+| Controller | `exportInvoice(Order)` | Share/save PDF file |
 
 ## Dependencies
 
 | Package | Use |
 |---------|-----|
+| `sqflite` / `path` | Local orders DB (from s35) |
 | `provider` | UI state |
-| `sqflite` | Local SQLite |
-| `path` | Database file path |
+| `pdf` | Build PDF document |
+| `printing` | Preview and share PDF |
 
 ## Out of scope
 
-Online payment, authentication, REST APIs, and network product images. Orders are stored locally only.
+Email delivery, payment gateways, and server-side PDF generation. Invoices are created on-device from local order data.
