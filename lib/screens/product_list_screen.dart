@@ -159,7 +159,12 @@ class _ProductListScreenState extends State<ProductListScreen> {
               duration: const Duration(milliseconds: 250),
               switchInCurve: Curves.easeOut,
               switchOutCurve: Curves.easeIn,
-              child: products.isEmpty
+              child: productController.isLoading
+                  ? const Center(
+                      key: ValueKey('loading'),
+                      child: CircularProgressIndicator(),
+                    )
+                  : products.isEmpty
                   ? EmptyState(
                       key: const ValueKey('empty'),
                       icon: Icons.search_off_rounded,

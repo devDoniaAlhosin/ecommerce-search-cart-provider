@@ -6,6 +6,7 @@ import 'controllers/product_controller.dart';
 import 'screens/welcome_screen.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const ShopEaseApp());
 }
 
@@ -16,7 +17,9 @@ class ShopEaseApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => ProductController()),
+        ChangeNotifierProvider(
+          create: (_) => ProductController()..loadProducts(),
+        ),
         ChangeNotifierProvider(create: (_) => CartController()),
       ],
       child: MaterialApp(

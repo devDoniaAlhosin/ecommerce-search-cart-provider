@@ -1,30 +1,30 @@
-# Week 10 / S19 — E-commerce Search & Cart (Provider)
+# Week 18 / S35 — E-commerce with sqflite
 
-**ShopEase** is a beginner-friendly Flutter e-commerce demo for **Week 10, Session 19**. It shows how to manage shared UI state with the **Provider** package, filter products by search / category / sort / price, and keep cart quantity logic outside of widgets.
+ShopEase on this branch uses **sqflite** for local persistence: **Category**, **Product**, **CartItem**, and **Order** models, with a `DatabaseHelper` in `services/`. The product catalog is seeded into SQLite on first open. **Checkout** builds an `Order` from the cart and saves it.
 
-## Features
+For the Provider / search / animations assignment (in-memory mock catalog), see branch `master`.
 
-- **Welcome page** with brand intro, feature chips, and category shortcuts
-- Product listing with a responsive grid (2 / 3 / 4 columns by screen width)
-- Live search by name, description, or category
-- Category filter chips (`All`, Electronics, Clothing, Home, Sports)
-- **Sort** (Featured, Price ↑, Price ↓, Name A–Z) and **price range** slider
-- Product detail bottom sheet (tap a card)
-- Shopping cart with add / remove / increment / decrement and live total
-- Smooth UI polish with **`AnimatedScale`** and **`AnimatedContainer`**
-- Offline mock catalog (Material icons — no network images required)
+## Branches
 
-## Screenshots
+| Branch | Contents |
+|--------|----------|
+| `master` | Week 10 / S19: Provider, search/filters, cart, animations, **mock** catalog |
+| `s35-w18-ecommerce-sqflite` (**current**) | Same UI + models + `services/database_helper.dart` (sqflite, orders) |
 
-| Welcome | Shop | Cart |
-|:---:|:---:|:---:|
-| ![Welcome screen](screenshots/welcome.png) | ![Shop / product list](screenshots/shop.png) | ![Shopping cart](screenshots/cart.png) |
+```bash
+git checkout master
+git checkout s35-w18-ecommerce-sqflite
+```
 
-**Welcome** — brand intro, feature chips, and category shortcuts  
-**Shop** — search, category chips, sort & price filters, product grid  
-**Cart** — quantity controls, line total, and checkout bar  
+## Features (this session)
 
-## Run the app
+- SQLite database via `sqflite` + `path`
+- Models with `toMap` / `fromMap`: Category, Product, CartItem, Order / OrderItem
+- `DatabaseHelper` singleton: create tables, seed catalog, CRUD
+- Catalog loaded from DB into `ProductController`
+- Checkout → generate `Order` from cart → persist `orders` + `order_items` → clear cart
+
+## Run
 
 ```bash
 flutter pub get
@@ -35,130 +35,90 @@ flutter run
 
 ```
 lib/
-  main.dart                      # MultiProvider + MaterialApp theme
+  main.dart                         # MultiProvider + ProductController.loadProducts()
   models/
-    product.dart
-    cart_item.dart
-  data/
-    mock_products.dart           # Sample catalog
+    category.dart                   # id, name
+    product.dart                    # catalog row (icon/color as ints in DB)
+    cart_item.dart                  # product + quantity
+    order.dart                      # Order + OrderItem + fromCartItems()
+  services/
+    database_helper.dart            # sqflite: open, seed, CRUD
   controllers/
-    product_controller.dart      # Search, category, sort, price filters
-    cart_controller.dart         # Cart quantities and totals
+    product_controller.dart         # Load catalog from DB; search/filters
+    cart_controller.dart            # Cart UI + placeOrder()
   screens/
-    welcome_screen.dart          # Entry / Welcome page
+    welcome_screen.dart
     product_list_screen.dart
-    cart_screen.dart
+    cart_screen.dart                # Checkout places an Order
   widgets/
-    product_card.dart            # AnimatedScale press feedback
-    category_filter_bar.dart     # AnimatedContainer chip transitions
-    filter_panel.dart            # Sort chips + price RangeSlider
+    product_card.dart
+    category_filter_bar.dart
+    filter_panel.dart
     product_detail_sheet.dart
     cart_icon_button.dart
     empty_state.dart
 ```
 
+There is **no** `mock_products.dart` on this branch — seed data lives inside `DatabaseHelper`.
+
+## Models
+
+| Model | Main fields | SQLite table |
+|-------|-------------|--------------|
+| `Category` | `id`, `name` | `categories` |
+| `Product` | `id`, `name`, `description`, `price`, `category`, `icon`, `color` | `products` (`iconCode`, `colorValue`) |
+| `CartItem` | `product`, `quantity` | `cart_items` (`productId`, `quantity`) |
+| `Order` | `id`, `total`, `createdAt`, `status`, `items` | `orders` |
+| `OrderItem` | `productId`, `productName`, `unitPrice`, `quantity` | `order_items` |
+
+- All models use `toMap` / `fromMap`.
+- `Order.fromCartItems(cart)` snapshots cart lines at checkout.
+- `OrderItem.fromCartItem(cartItem)` copies product id, name, price, and quantity.
+
+## DatabaseHelper (`lib/services/database_helper.dart`)
+
+Singleton that owns `ecommerce.db` (version 2).
+
+**Tables:** `categories`, `products`, `cart_items`, `orders`, `order_items`
+
+**Useful APIs:**
+
+| Method | Role |
+|--------|------|
+| `getCategories` / `insertCategory` | Category CRUD |
+| `getProducts` / `insertProduct` | Product CRUD |
+| `getCartItems` / `upsertCartItem` / `clearCart` | Cart table CRUD |
+| `createOrderFromCart` / `insertOrder` | Generate and save an order |
+| `getOrders` / `getOrderById` / `getOrderItems` | Read placed orders |
+
+On first create, categories (Electronics, Clothing, Home, Sports) and 12 products are seeded. Upgrading from v1 adds the order tables via `onUpgrade`.
+
 ## App flow
 
-1. **Welcome** → Start shopping or tap a category shortcut  
-2. **Shop** → search, category chips, sort & price filters  
-3. **Product detail** → tap a card to review and add to cart  
-4. **Cart** → adjust quantities and see the live total  
-
-## Provider & controllers
-
-| Controller | Responsibility |
-|---|---|
-| `ProductController` | Catalog, `searchQuery`, `selectedCategory`, `sort`, `priceRange`, `filteredProducts`, `resetFilters()` |
-| `CartController` | Cart lines, `itemCount`, `totalPrice`, quantity helpers |
-
-Both extend `ChangeNotifier`. Screens use `context.watch` / `Consumer` so the UI rebuilds when state changes — without passing callbacks through every widget.
-
-### Filtering pipeline
-
 ```
-catalog
-  → match search (name / description / category)
-  → match selected category
-  → match price range
-  → sort (featured / price / name)
-  → filteredProducts
+Start
+  → ProductController.loadProducts()
+  → DatabaseHelper opens ecommerce.db
+  → seed (first run) → getProducts() → UI filters
+
+Shop → add to cart (Provider)
+
+Checkout
+  → CartController.placeOrder()
+  → Order.fromCartItems(cart)
+  → DatabaseHelper.insertOrder (orders + order_items)
+  → clear cart
+  → SnackBar shows Order #id
 ```
 
----
+## Dependencies
 
-## Assignment focus: `AnimatedScale` & `AnimatedContainer`
-
-Both widgets are **implicit animations**: you change a property and rebuild; Flutter interpolates the old value to the new value using `duration` and `curve`. You do **not** create an `AnimationController` yourself.
-
-Official docs:
-
-- [AnimatedScale](https://api.flutter.dev/flutter/widgets/AnimatedScale-class.html)
-- [AnimatedContainer](https://api.flutter.dev/flutter/widgets/AnimatedContainer-class.html)
-- [Cookbook: Animate a container](https://docs.flutter.dev/cookbook/animation/animated-container)
-- [Implicitly animated widgets](https://api.flutter.dev/flutter/widgets/ImplicitlyAnimatedWidget-class.html)
-
-### What is `AnimatedScale`?
-
-`AnimatedScale` is the animated version of `Transform.scale`. When the `scale` value changes (for example from `1.0` to `0.95`), the child smoothly shrinks or grows over the given duration.
-
-**Typical use:** press feedback, attention “pop”, selected emphasis.
-
-### What is `AnimatedContainer`?
-
-`AnimatedContainer` is the animated version of `Container`. When properties such as `padding`, `color`, `decoration`, `width`, or `boxShadow` change, it animates between the old and new values.
-
-**Typical use:** selected / unselected styles, growing pills, soft layout polish.
-
-### How we applied them in ShopEase
-
-#### 1. Welcome page (`lib/screens/welcome_screen.dart`)
-
-| Widget | What changes | Why |
-|---|---|---|
-| `AnimatedScale` | Logo / title entrance from `0.85` → `1.0` | Friendly first impression |
-| `AnimatedContainer` | Logo size and shadow on load | Soft brand reveal |
-| `AnimatedScale` + `AnimatedContainer` | Category shortcut press | Interactive shortcuts into the shop |
-
-#### 2. Product cards — press feel (`lib/widgets/product_card.dart`)
-
-| Widget | What changes | Why |
-|---|---|---|
-| `AnimatedScale` (card) | `scale`: `1.0` → `0.95` while pressed | Card feels clickable |
-| `AnimatedScale` (icon) | Icon scales up slightly on press | Extra “alive” feedback |
-| `AnimatedContainer` | Shadow blur / offset while pressed | Elevation eases in and out |
-
-#### 3. Category & sort chips (`category_filter_bar.dart`, `filter_panel.dart`)
-
-| Widget | What changes | Why |
-|---|---|---|
-| `AnimatedScale` | Selected chip slightly larger | Highlights the active choice |
-| `AnimatedContainer` | Color, padding, border, shadow | Smooth selected ↔ unselected transition |
-
-#### 4. Cart quantity pill & total bar (`lib/screens/cart_screen.dart`)
-
-| Widget | What changes | Why |
-|---|---|---|
-| `AnimatedContainer` (qty pill) | Padding and background when `quantity > 1` | Shows that the line has more than one item |
-| `AnimatedContainer` (bottom bar) | Slight padding change with cart size | Soft motion when totals update |
-
-### Quick mental model
-
-```
-User action  →  controller / setState updates a value
-             →  widget rebuilds with new scale / color / padding
-             →  AnimatedScale / AnimatedContainer tween to the new look
-```
-
----
-
-## Learning goals covered
-
-1. Separate UI from state with Provider + `ChangeNotifier` controllers  
-2. Filter a list with search, category, sort, and price range  
-3. Manage cart quantity and derived totals  
-4. Build a welcome → shop → detail → cart flow  
-5. Apply implicit animations (`AnimatedScale`, `AnimatedContainer`) for a smoother UX  
+| Package | Use |
+|---------|-----|
+| `provider` | UI state (`ProductController`, `CartController`) |
+| `sqflite` | Local SQLite |
+| `path` | Database file path |
 
 ## Out of scope
 
-Persistence, real checkout/payment, authentication, REST APIs, and image assets — kept out so the assignment stays focused on Provider and animations.
+Online payment, authentication, REST APIs, and network product images. Orders are stored locally only (no server sync).

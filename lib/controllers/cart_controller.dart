@@ -1,10 +1,16 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/cart_item.dart';
+import '../models/order.dart';
 import '../models/product.dart';
+import '../services/database_helper.dart';
 
 /// Manages shopping cart items and quantities.
 class CartController extends ChangeNotifier {
+  CartController({DatabaseHelper? databaseHelper})
+      : _db = databaseHelper ?? DatabaseHelper.instance;
+
+  final DatabaseHelper _db;
   final List<CartItem> _items = [];
 
   List<CartItem> get items => List.unmodifiable(_items);
@@ -52,5 +58,18 @@ class CartController extends ChangeNotifier {
     if (_items.isEmpty) return;
     _items.clear();
     notifyListeners();
+  }
+
+  /// Generates an [Order] from the current cart, saves it via sqflite,
+  /// then clears the in-memory cart.
+  Future<Order> placeOrder() async {
+    if (_items.isEmpty) {
+      throw StateError('Cart is empty.');
+    }
+
+    final order = await _db.createOrderFromCart(_items);
+    _items.clear();
+    notifyListeners();
+    return order;
   }
 }

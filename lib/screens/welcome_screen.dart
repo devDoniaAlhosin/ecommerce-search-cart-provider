@@ -172,24 +172,26 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 const SizedBox(height: 12),
                 SizedBox(
                   height: 96,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: categories.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 10),
-                    itemBuilder: (context, index) {
-                      final category = categories[index];
-                      final count = counts[category] ?? 0;
-                      return _CategoryShortcut(
-                        category: category,
-                        count: count,
-                        onTap: () => _openShop(category: category),
-                      );
-                    },
-                  ),
+                  child: productController.isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: categories.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 10),
+                          itemBuilder: (context, index) {
+                            final category = categories[index];
+                            final count = counts[category] ?? 0;
+                            return _CategoryShortcut(
+                              category: category,
+                              count: count,
+                              onTap: () => _openShop(category: category),
+                            );
+                          },
+                        ),
                 ),
                 const SizedBox(height: 20),
                 FilledButton.icon(
-                  onPressed: () => _openShop(),
+                  onPressed: productController.isLoading ? null : () => _openShop(),
                   icon: const Icon(Icons.arrow_forward_rounded),
                   label: const Text('Start shopping'),
                   style: FilledButton.styleFrom(
@@ -201,7 +203,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${productController.allProducts.length} products ready',
+                  productController.isLoading
+                      ? 'Loading catalog…'
+                      : '${productController.allProducts.length} products ready',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,

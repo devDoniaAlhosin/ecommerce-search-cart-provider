@@ -231,13 +231,28 @@ class CartScreen extends StatelessWidget {
                           ),
                         ),
                         FilledButton.icon(
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Checkout is a demo only'),
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
+                          onPressed: () async {
+                            try {
+                              final order = await cart.placeOrder();
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Order #${order.id} placed'
+                                    ' (\$${order.total.toStringAsFixed(2)})',
+                                  ),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            } catch (_) {
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Could not place order'),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            }
                           },
                           icon: const Icon(Icons.payment),
                           label: const Text('Checkout'),
